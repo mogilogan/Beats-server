@@ -1,10 +1,6 @@
 const pool = require("../../sql/connection");
 const { handleSQLError } = require("../../sql/error");
 
-// JOIN TABLE funcionality on login, to create new table that holds only those notes associated with that users user_id?
-
-// @desc    verifies login credentials
-// @route   POST /
 const Check = (req, res, next) => {
 
   pool.query(
@@ -26,33 +22,104 @@ const Check = (req, res, next) => {
 
 const remove = (req, res, next) => {
   const {officer_id,beat,time} = req.body;
-  pool.query(
-    "UPDATE defaultbeatassign SET officer_id = NULL, Officer_name = NULL WHERE beat = '"+beat+"' AND officer_id = '"+officer_id+"' AND time = '"+time+"';UPDATE department_details SET Availability = 'yes' WHERE Officer_Id = '"+officer_id+"';",
-    (err, results) => {
-      if (err) return handleSQLError(res, err);
-    
+  if (!officer_id || !beat || !time) {
+    return res.status(400).json({ error: "Officer ID, beat, and time are required" });
+  }
 
-      return res.status(201).json(
-        results
+  pool.getConnection((connectionError, connection) => {
+    if (connectionError) return handleSQLError(res, connectionError);
+
+    connection.beginTransaction((transactionError) => {
+      if (transactionError) {
+        connection.release();
+        return handleSQLError(res, transactionError);
+      }
+
+      connection.query(
+        "UPDATE defaultbeatassign SET officer_id = NULL, Officer_name = NULL WHERE beat = ? AND officer_id = ? AND time = ?",
+        [beat, officer_id, time],
+        (firstError) => {
+          if (firstError) {
+            return connection.rollback(() => {
+              connection.release();
+              handleSQLError(res, firstError);
+            });
+          }
+
+          connection.query(
+            "UPDATE department_details SET Availability = 'yes' WHERE Officer_Id = ?",
+            [officer_id],
+            (secondError, results) => {
+              if (secondError) {
+                return connection.rollback(() => {
+                  connection.release();
+                  handleSQLError(res, secondError);
+                });
+              }
+
+              connection.commit((commitError) => {
+                connection.release();
+                if (commitError) return handleSQLError(res, commitError);
+                return res.status(201).json(results);
+              });
+            }
+          );
+        }
       );
-    }
-  );
+    });
+  });
 };
 
 
 const update = (req, res, next) => {
 
   const {officer_id,beat,officer_name,time} = req.body;
+  if (!officer_id || !beat || !officer_name || !time) {
+    return res.status(400).json({ error: "Officer ID, officer name, beat, and time are required" });
+  }
 
-  pool.query(
-    "UPDATE defaultbeatassign SET officer_id = '"+officer_id+"', Officer_name = '"+officer_name+"' WHERE beat = '"+beat+"' AND time = '"+time+"';UPDATE department_details SET Availability = 'no' WHERE Officer_Id = '"+officer_id+"';",
-    (err, results) => {
-      if (err) return handleSQLError(res, err);
-      return res.status(201).json(
-        results
+  pool.getConnection((connectionError, connection) => {
+    if (connectionError) return handleSQLError(res, connectionError);
+
+    connection.beginTransaction((transactionError) => {
+      if (transactionError) {
+        connection.release();
+        return handleSQLError(res, transactionError);
+      }
+
+      connection.query(
+        "UPDATE defaultbeatassign SET officer_id = ?, Officer_name = ? WHERE beat = ? AND time = ?",
+        [officer_id, officer_name, beat, time],
+        (firstError) => {
+          if (firstError) {
+            return connection.rollback(() => {
+              connection.release();
+              handleSQLError(res, firstError);
+            });
+          }
+
+          connection.query(
+            "UPDATE department_details SET Availability = 'no' WHERE Officer_Id = ?",
+            [officer_id],
+            (secondError, results) => {
+              if (secondError) {
+                return connection.rollback(() => {
+                  connection.release();
+                  handleSQLError(res, secondError);
+                });
+              }
+
+              connection.commit((commitError) => {
+                connection.release();
+                if (commitError) return handleSQLError(res, commitError);
+                return res.status(201).json(results);
+              });
+            }
+          );
+        }
       );
-    }
-  );
+    });
+  });
 };
 
 
@@ -78,14 +145,15 @@ const available= (req, res, next) => {
 const assigned= (req, res, next) => {
 
   const {officer_id} = req.body;
-  console.log(officer_id)
+  if (!officer_id) {
+    return res.status(400).json({ error: "Officer ID is required" });
+  }
 
   pool.query(
-    "SELECT * FROM defaultbeatassign WHERE officer_id = '"+officer_id+"';",
+    "SELECT * FROM defaultbeatassign WHERE officer_id = ?",
+    [officer_id],
     (err, results) => {
       if (err) return handleSQLError(res, err);
-      
-      console.log(results);
 
       return res.status(201).json(
         results

@@ -1,28 +1,15 @@
 const mysql = require("mysql");
-const colors = require("colors");
 
-class Connection {
-  constructor() {
-    if (!this.pool) {
-      console.log("creating MySQL connection...".blue.bold);
-      this.pool = mysql.createPool({
+const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  port: Number(process.env.DB_PORT) || 3306,
+  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
+  connectTimeout: 60 * 1000,
+  acquireTimeout: 60 * 1000,
+  timeout: 60 * 1000,
+});
 
-        connectionLimit: 100,
-        host: "localhost",
-        user: "username",
-        password: "Chicken$4",
-        database: "beat",
-        port: 3306,
-        multipleStatements: true,
-      });
-
-      return this.pool;
-    }
-
-    return this.pool;
-  }
-}
-
-const instance = new Connection();
-
-module.exports = instance;
+module.exports = pool;

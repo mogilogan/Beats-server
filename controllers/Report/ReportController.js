@@ -1,10 +1,6 @@
 const pool = require("../../sql/connection");
 const { handleSQLError } = require("../../sql/error");
 
-// JOIN TABLE funcionality on login, to create new table that holds only those notes associated with that users user_id?
-
-// @desc    verifies login credentials
-// @route   POST /
 const fetch = (req, res, next) => {
 
   pool.query(
@@ -12,11 +8,7 @@ const fetch = (req, res, next) => {
     (err, results) => {
       if (err) return handleSQLError(res, err);
       if (!results.length)
-        return res
-          .status(404)
-          .send(`No reports Exist!`);
-
-          
+        return res.status(404).json({ error: "No reports exist" });
 
       return res.status(201).json({
          results,
@@ -28,9 +20,12 @@ const fetch = (req, res, next) => {
 
 const add = (req, res, next) => {
 const {time,date,officer_id,beat} = req.body;
-console.log(time);
+if (!time || !date || !officer_id || !beat) {
+  return res.status(400).json({ error: "Time, date, officer ID, and beat are required" });
+}
   pool.query(
-    "SELECT time FROM report WHERE beat = '"+beat+"' AND slot = '"+time+"' AND date = '"+date+"'",
+    "SELECT time FROM report WHERE beat = ? AND slot = ? AND date = ?",
+    [beat, time, date],
     (err, results) => {
       if (err) return handleSQLError(res, err);
 
@@ -55,7 +50,8 @@ console.log(time);
             
       // update seconds if called
       pool.query(
-        "UPDATE report SET time = "+updatedTime+" WHERE beat = '"+beat+"' AND slot = '"+time+"' AND date = '"+date+"'",
+        "UPDATE report SET time = ? WHERE beat = ? AND slot = ? AND date = ?",
+        [updatedTime, beat, time, date],
         (err, results2) => {
           if (err) return handleSQLError(res, err);
           

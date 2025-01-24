@@ -1,6 +1,6 @@
 const handleSQLError = (res, err) => {
-  console.log("SQL Error: ", err);
-  return res.status(500).send("Query error at Database occurred...");
+  console.error("SQL error:", err.message);
+  return res.status(500).json({ error: "Database operation failed" });
 };
 
 module.exports = { handleSQLError };

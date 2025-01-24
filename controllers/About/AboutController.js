@@ -1,15 +1,16 @@
 const pool = require("../../sql/connection");
 const { handleSQLError } = require("../../sql/error");
 
-// JOIN TABLE funcionality on login, to create new table that holds only those notes associated with that users user_id?
-
-// @desc    verifies login credentials
-// @route   POST /
-const About = (req, res, next) => {
+const About = (req, res) => {
   const { officer_id } = req.body;
-  console.log(officer_id);
+
+  if (!officer_id) {
+    return res.status(400).json({ error: "Officer ID is required" });
+  }
+
   pool.query(
-    "SELECT * FROM department_details WHERE Officer_Id = '" + officer_id + "' ",
+    "SELECT * FROM department_details WHERE Officer_Id = ?",
+    [officer_id],
     (err, results) => {
       if (err) return handleSQLError(res, err);
       if (!results.length)
